@@ -25,5 +25,7 @@ public sealed partial class ProgressPlague : EntityEffect
     }
 
     protected override string? ReagentEffectGuidebookText(IPrototypeManager prototype, IEntitySystemManager entSys)
-        => Loc.GetString("reagent-effect-guidebook-progress-plague", ("chance", Probability), ("progress", ProgressAmount));
+        => ProgressAmount < 0
+            ? Loc.GetString("reagent-effect-guidebook-treat-plague")
+            : Loc.GetString("reagent-effect-guidebook-progress-plague", ("chance", Probability), ("progress", ProgressAmount));
 }

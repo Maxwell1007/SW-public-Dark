@@ -65,6 +65,11 @@
           groups:
             Toxin: -3
       # Imperial Medieval Plague end
+      # Imperial Medieval start
+      - !type:GrantTemporaryImmunity
+        bonus: 25
+        durationPerUnit: 6
+      # Imperial Medieval end
   # Lets plants benefit too
   plantMetabolism:
   - !type:PlantAdjustNutrition

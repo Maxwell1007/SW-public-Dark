@@ -1,13 +1,12 @@
-using Content.Shared.GameTicking.Components;
-using Content.Server.GameTicking.Rules;
 using System.Linq;
-using Robust.Shared.Random;
-using Content.Shared.Humanoid;
 using Content.Server.GameTicking;
+using Content.Server.GameTicking.Rules;
 using Content.Server.Imperial.Medieval.Plague;
+using Content.Server.Spawners.Components;
+using Content.Shared.GameTicking.Components;
 using Content.Shared.Imperial.Medieval.Plague;
 using Robust.Server.GameObjects;
-using Content.Server.Spawners.Components;
+using Robust.Shared.Random;
 
 namespace Content.Server.Imperial.Medieval.GameTicking.Rules;
 
@@ -43,7 +42,6 @@ public sealed class MedievalPlagueRuleSystem : GameRuleSystem<MedievalPlagueRule
         var stats = _plague.GetData();
 
         args.AddLine(Loc.GetString("medieval-plague-round-end-infected-count", ("count", stats.Infected)));
-        args.AddLine(Loc.GetString("medieval-plague-round-end-immune-count", ("count", stats.Immune)));
         args.AddLine(Loc.GetString("medieval-plague-round-end-plague-tier", ("tier", stats.Tier)));
         args.AddLine(Loc.GetString("medieval-plague-round-end-symptoms-count", ("count", stats.Symptoms)));
     }
