@@ -85,13 +85,22 @@ public sealed partial class MedievalPlagueSystem
     {
         var state = GetState();
         patient.NutritionUses.RemoveAll(e => e.ExpiresAt <= patient.Elapsed);
-        var available = Math.Max(0f, state.MaximumNutritionLoss - patient.NutritionUses.Sum(e => e.Amount));
-        var loss = Math.Min(state.VomitNutritionLoss, available);
-        if (loss > 0f)
+        var hungerLoss = Math.Min(state.VomitNutritionLoss,
+            Math.Max(0f, state.MaximumNutritionLoss - patient.NutritionUses.Sum(e => e.HungerLoss)));
+        var thirstLoss = Math.Min(state.VomitNutritionLoss,
+            Math.Max(0f, state.MaximumNutritionLoss - patient.NutritionUses.Sum(e => e.ThirstLoss)));
+        if (hungerLoss > 0f && TryComp<HungerComponent>(uid, out var hunger))
+            _hunger.ModifyHunger(uid, -hungerLoss, hunger);
+        if (thirstLoss > 0f && TryComp<ThirstComponent>(uid, out var thirst))
+            EntityManager.System<ThirstSystem>().ModifyThirst(uid, thirst, -thirstLoss);
+        if (hungerLoss > 0f || thirstLoss > 0f)
         {
-            if (TryComp<HungerComponent>(uid, out var hunger)) EntityManager.System<HungerSystem>().ModifyHunger(uid, -loss, hunger);
-            if (TryComp<ThirstComponent>(uid, out var thirst)) EntityManager.System<ThirstSystem>().ModifyThirst(uid, thirst, -loss);
-            patient.NutritionUses.Add(new MedievalPlagueNutritionUse { Amount = loss, ExpiresAt = patient.Elapsed + state.BudgetWindow });
+            patient.NutritionUses.Add(new MedievalPlagueNutritionUse
+            {
+                HungerLoss = hungerLoss,
+                ThirstLoss = thirstLoss,
+                ExpiresAt = patient.Elapsed + state.BudgetWindow,
+            });
         }
         ApplySlowdown(uid, state.VomitSlowdownDuration, state.VomitSpeedModifier);
         var solution = new Solution();

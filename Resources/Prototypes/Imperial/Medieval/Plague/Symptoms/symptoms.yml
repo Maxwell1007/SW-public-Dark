@@ -113,7 +113,6 @@
   minimumActiveMinutes: 14
   minimumBurden: 36
   warningDuration: 10
-  available: false
   targetEvent: !type:PlagueAddComponentsEvent
     components:
     - type: Gastrite
@@ -134,7 +133,6 @@
   minimumActiveMinutes: 20
   minimumBurden: 50
   warningDuration: 10
-  available: false
   targetEvent: !type:PlagueAddComponentsEvent
     components:
     - type: StomachCancer

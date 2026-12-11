@@ -264,6 +264,7 @@ public sealed partial class MedievalPlagueSystem : SharedMedievalPlagueSystem
                 }
             }
             if (!comp.Incubation) comp.ActiveDiseaseTime += activeElapsed;
+            UpdateHungerDecay(uid, patient, elapsed);
             patient.EffectiveImmunity = EffectiveImmunity(uid, state);
             var naturalRate = Math.Clamp((state.PathogenPressure - patient.EffectiveImmunity) / state.ImmunityScale,
                 -state.MaximumRecoveryRate, state.MaximumGrowthRate);

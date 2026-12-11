@@ -9,10 +9,10 @@ plague-blood-vomit-desc = The patient vomits blood, harming them and potentially
 
 
 plague-gastrite-name = Rotting innards
-plague-gastrite-desc = Certain foods and drinks poison the patient, causing them harm.
+plague-gastrite-desc = Hunger drains 20% faster. Food nutrition, vitamin bonuses and hydration remain fully effective.
 
 plague-stom-cancer-name = Worm in the belly
-plague-stom-cancer-desc = Almost any food now harms the patient, as if something inside is consuming them.
+plague-stom-cancer-desc = Hunger drains 35% faster. This replaces the previous increase; food nutrition, vitamin bonuses and hydration remain fully effective.
 
 plague-runny-nose-name = Stinky runny nose
 plague-runny-nose-desc = The patient constantly sneezes, spreading the infection.

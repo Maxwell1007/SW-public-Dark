@@ -50,7 +50,8 @@ public sealed class MedievalPlagueBudgetUse
 public sealed class MedievalPlagueNutritionUse
 {
     public TimeSpan ExpiresAt;
-    public float Amount;
+    public float HungerLoss;
+    public float ThirstLoss;
 }
 
 public sealed class MedievalPlagueTemporaryEffect

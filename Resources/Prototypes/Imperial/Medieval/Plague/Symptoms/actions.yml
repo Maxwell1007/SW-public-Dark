@@ -143,7 +143,6 @@
 
 - type: plagueSymptom
   id: CataractAction
-  available: false
   name: plague-cataract-name
   desc: plague-cataract-desc
   icon:
