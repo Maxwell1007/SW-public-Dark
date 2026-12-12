@@ -65,7 +65,7 @@ public sealed partial class MedievalPlagueSystem
             if (!component.Deleted) RemComp(uid, component);
         }
         runtime.Components.Clear();
-        patient.TemporaryEffects.Remove(id.Id);
+        patient.TemporaryEffects.RemoveAll(effect => effect.Source == id);
         if (id == "Vomit" || id == "BloodVomit" || id == "Nausea") RemComp<VomitSicknessComponent>(uid);
         UpdateTemporaryEffects(uid, patient);
     }

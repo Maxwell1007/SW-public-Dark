@@ -238,16 +238,17 @@ public sealed partial class MedievalPlagueSystem
         {
             case "VomitAction":
                 var bloody = IsSymptomUnlocked("BloodVomit") && IsEligible(infected, _proto.Index<MedievalPlagueSymptomPrototype>("BloodVomit"));
-                return PlagueVomit(target, patient, bloody);
+                return PlagueVomit(target, patient, bloody, id);
             case "AsthmaticAction":
                 return TryStartBreathingBlock(target, patient, state.AsthmaActionDuration, id);
             case "DizzinessAction":
-                patient.TemporaryEffects[id] = new MedievalPlagueTemporaryEffect
+                patient.TemporaryEffects.Add(new MedievalPlagueTemporaryEffect
                 {
+                    Source = id,
                     Speed = state.DizzinessSpeedModifier,
                     Vision = state.DizzinessVision,
                     EndsAt = patient.Elapsed + state.DizzinessDuration,
-                };
+                });
                 UpdateTemporaryEffects(target, patient);
                 return true;
             case "SleepyAction":

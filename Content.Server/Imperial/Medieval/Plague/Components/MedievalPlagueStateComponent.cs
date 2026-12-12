@@ -44,6 +44,8 @@ public sealed partial class MedievalPlagueStateComponent : Component
     [DataField]
     public TimeSpan TreatmentDuration = TimeSpan.FromSeconds(2);
     [DataField]
+    public float TreatmentReferenceDose = 1f;
+    [DataField]
     public float MaximumItemDecay = 1f;
     [DataField]
     public TimeSpan ItemTreatmentCooldown = TimeSpan.FromMinutes(1);

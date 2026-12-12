@@ -14,7 +14,7 @@ public sealed partial class MedievalPlaguePatientComponent : Component
     public List<MedievalPlagueBudgetUse> BreathingUses = new();
     public List<MedievalPlagueBudgetUse> SpeechUses = new();
     public List<MedievalPlagueNutritionUse> NutritionUses = new();
-    public Dictionary<string, MedievalPlagueTemporaryEffect> TemporaryEffects = new();
+    public List<MedievalPlagueTemporaryEffect> TemporaryEffects = new();
     public List<MedievalPlaguePendingAbility> PendingAbilities = new();
     public TimeSpan NextBreathing;
     public TimeSpan NextSleep;
@@ -37,6 +37,7 @@ public sealed class MedievalPlagueTreatment
 {
     public int Power;
     public float Rate;
+    public TimeSpan StartedAt;
     public TimeSpan ExpiresAt;
     public string Reagent = string.Empty;
 }
@@ -56,6 +57,7 @@ public sealed class MedievalPlagueNutritionUse
 
 public sealed class MedievalPlagueTemporaryEffect
 {
+    public ProtoId<MedievalPlagueSymptomPrototype> Source;
     public TimeSpan EndsAt;
     public float Speed = 1f;
     public float Vision;

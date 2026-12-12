@@ -1,3 +1,4 @@
+using Content.Shared.Chat;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.Imperial.Medieval.Plague;
@@ -5,10 +6,16 @@ namespace Content.Shared.Imperial.Medieval.Plague;
 [Serializable, NetSerializable]
 public sealed class PlagueSpeechBlockedMessage : EntityEventArgs
 {
-    public TimeSpan RestoreWindow;
+    public Guid MessageId;
+    public NetEntity Source;
+    public string Text;
+    public ChatSelectChannel Channel;
 
-    public PlagueSpeechBlockedMessage(TimeSpan restoreWindow)
+    public PlagueSpeechBlockedMessage(Guid messageId, NetEntity source, string text, ChatSelectChannel channel)
     {
-        RestoreWindow = restoreWindow;
+        MessageId = messageId;
+        Source = source;
+        Text = text;
+        Channel = channel;
     }
 }

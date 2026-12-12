@@ -79,6 +79,7 @@ public sealed partial class MedievalPlagueSystem : SharedMedievalPlagueSystem
         InitializeSpread();
         InitializeUi();
         InitializeSymptoms();
+        InitializeSpeech();
     }
 
     private void OnRoundStarting(RoundStartingEvent args)
@@ -268,10 +269,8 @@ public sealed partial class MedievalPlagueSystem : SharedMedievalPlagueSystem
             patient.EffectiveImmunity = EffectiveImmunity(uid, state);
             var naturalRate = Math.Clamp((state.PathogenPressure - patient.EffectiveImmunity) / state.ImmunityScale,
                 -state.MaximumRecoveryRate, state.MaximumGrowthRate);
+            patient.BurdenRate = naturalRate - GetTreatmentRate(patient, state, elapsed);
             patient.Treatments.RemoveAll(t => t.ExpiresAt <= patient.Elapsed);
-            var treatment = patient.Treatments.Select(t => t.Rate * (t.Power <= state.CureResistance ? state.CureEfficiency : 1f))
-                .DefaultIfEmpty(0f).Max();
-            patient.BurdenRate = naturalRate - Math.Min(treatment, state.MaximumTreatmentRate);
             TryProgressInfection(uid, patient.BurdenRate * (float) elapsed.TotalMinutes, comp);
             if (comp.Deleted) continue;
             ReconcileSymptoms(uid, comp, patient);
@@ -317,7 +316,7 @@ public sealed partial class MedievalPlagueSystem : SharedMedievalPlagueSystem
     }
 
 
-    public override void TryProgressInfection(EntityUid uid, float amount, string? reagent, int? curePower)
+    public override void TryProgressInfection(EntityUid uid, float amount, string? reagent, int? curePower, float quantity = 1f)
     {
         if (!TryComp<MedievalPlagueInfectedComponent>(uid, out var comp) ||
             !TryComp<MedievalPlaguePatientComponent>(uid, out var patient) || _mobState.IsDead(uid)) return;
@@ -327,16 +326,20 @@ public sealed partial class MedievalPlagueSystem : SharedMedievalPlagueSystem
             return;
         }
         var state = GetState();
+        if (!float.IsFinite(quantity) || quantity <= 0f || state.TreatmentReferenceDose <= 0f) return;
         var power = Math.Max(1, (int) ((curePower ?? 1) / state.LegacyCurePowerScale));
         var rate = Math.Min(state.MaximumTreatmentRate, state.TreatmentRates.GetValueOrDefault(power, state.MaximumTreatmentRate));
-        var treatment = patient.Treatments.FirstOrDefault(t => t.Reagent == reagent);
-        if (treatment == null)
+        var sinceUpdate = _timing.CurTime - comp.LastUpdate;
+        if (sinceUpdate < TimeSpan.Zero) sinceUpdate = TimeSpan.Zero;
+        if (sinceUpdate > state.MaximumUpdateStep) sinceUpdate = state.MaximumUpdateStep;
+        var startedAt = patient.Elapsed + sinceUpdate;
+        patient.Treatments.Add(new MedievalPlagueTreatment
         {
-            treatment = new MedievalPlagueTreatment { Reagent = reagent };
-            patient.Treatments.Add(treatment);
-        }
-        treatment.Rate = rate;
-        treatment.Power = power;
-        treatment.ExpiresAt = patient.Elapsed + GetState().TreatmentDuration;
+            Reagent = reagent,
+            Rate = rate * quantity / state.TreatmentReferenceDose,
+            Power = power,
+            StartedAt = startedAt,
+            ExpiresAt = startedAt + state.TreatmentDuration,
+        });
     }
 }

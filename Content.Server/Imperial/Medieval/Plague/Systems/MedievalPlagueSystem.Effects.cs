@@ -5,44 +5,46 @@ using Content.Shared.Imperial.Medieval.Plague;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server.Imperial.Medieval.Plague;
 
 public sealed partial class MedievalPlagueSystem
 {
-    public void ApplySlowdown(EntityUid uid, float duration, float modifier)
+    public void ApplySlowdown(EntityUid uid, float duration, float modifier, ProtoId<MedievalPlagueSymptomPrototype>? source = null)
     {
         if (!TryComp<MedievalPlaguePatientComponent>(uid, out var patient) || _mobState.IsDead(uid)) return;
-        var source = patient.ApplyingSymptom?.ToString() ?? "DizzinessAction";
-        if (!patient.TemporaryEffects.TryGetValue(source, out var effect))
+        source ??= patient.ApplyingSymptom;
+        if (source == null) return;
+        patient.TemporaryEffects.Add(new MedievalPlagueTemporaryEffect
         {
-            effect = new MedievalPlagueTemporaryEffect();
-            patient.TemporaryEffects.Add(source, effect);
-        }
-        effect.Speed = modifier;
-        effect.EndsAt = patient.Elapsed + TimeSpan.FromSeconds(duration);
+            Source = source.Value,
+            Speed = modifier,
+            EndsAt = patient.Elapsed + TimeSpan.FromSeconds(duration),
+        });
         UpdateTemporaryEffects(uid, patient);
     }
 
-    private void ApplyVision(EntityUid uid, MedievalPlaguePatientComponent patient, string source, float strength, TimeSpan duration)
+    private void ApplyVision(EntityUid uid, MedievalPlaguePatientComponent patient, ProtoId<MedievalPlagueSymptomPrototype> source, float strength, TimeSpan duration)
     {
-        patient.TemporaryEffects[source] = new MedievalPlagueTemporaryEffect
+        patient.TemporaryEffects.Add(new MedievalPlagueTemporaryEffect
         {
+            Source = source,
             Vision = strength,
             VisionIsImpairment = true,
             EndsAt = patient.Elapsed + duration,
-        };
+        });
         UpdateTemporaryEffects(uid, patient);
     }
 
     private void UpdateTemporaryEffects(EntityUid uid, MedievalPlaguePatientComponent patient)
     {
-        foreach (var (source, effect) in patient.TemporaryEffects.ToArray())
+        foreach (var effect in patient.TemporaryEffects.ToArray())
         {
             var invalid = TryComp<MedievalPlagueInfectedComponent>(uid, out var infected) &&
-                _proto.TryIndex<Content.Shared.Imperial.Medieval.Plague.MedievalPlagueSymptomPrototype>(source, out var proto) &&
+                _proto.TryIndex(effect.Source, out var proto) &&
                 !IsEligible(infected, proto, true);
-            if (effect.EndsAt <= patient.Elapsed || invalid) patient.TemporaryEffects.Remove(source);
+            if (effect.EndsAt <= patient.Elapsed || invalid) patient.TemporaryEffects.Remove(effect);
         }
         if (patient.TemporaryEffects.Count == 0)
         {
@@ -50,9 +52,9 @@ public sealed partial class MedievalPlagueSystem
             return;
         }
         var comp = EnsureComp<MedievalPlagueModifierComponent>(uid);
-        var speed = patient.TemporaryEffects.Values.Select(e => e.Speed).DefaultIfEmpty(1f).Min();
-        var vision = patient.TemporaryEffects.Values.Select(e => e.Vision).DefaultIfEmpty(0f).Max();
-        var impairment = patient.TemporaryEffects.Values.Any(e => e.VisionIsImpairment && e.Vision > 0f);
+        var speed = patient.TemporaryEffects.Select(e => e.Speed).DefaultIfEmpty(1f).Min();
+        var vision = patient.TemporaryEffects.Select(e => e.Vision).DefaultIfEmpty(0f).Max();
+        var impairment = patient.TemporaryEffects.Any(e => e.VisionIsImpairment && e.Vision > 0f);
         if (comp.Speed == speed && comp.Vision == vision && comp.VisionIsImpairment == impairment) return;
         comp.Speed = speed;
         comp.Vision = vision;
@@ -81,7 +83,7 @@ public sealed partial class MedievalPlagueSystem
         return true;
     }
 
-    private bool PlagueVomit(EntityUid uid, MedievalPlaguePatientComponent patient, bool bloody)
+    private bool PlagueVomit(EntityUid uid, MedievalPlaguePatientComponent patient, bool bloody, ProtoId<MedievalPlagueSymptomPrototype> source)
     {
         var state = GetState();
         patient.NutritionUses.RemoveAll(e => e.ExpiresAt <= patient.Elapsed);
@@ -102,7 +104,7 @@ public sealed partial class MedievalPlagueSystem
                 ExpiresAt = patient.Elapsed + state.BudgetWindow,
             });
         }
-        ApplySlowdown(uid, state.VomitSlowdownDuration, state.VomitSpeedModifier);
+        ApplySlowdown(uid, state.VomitSlowdownDuration, state.VomitSpeedModifier, source);
         var solution = new Solution();
         if (bloody && TryComp<BloodstreamComponent>(uid, out var blood)) solution.AddReagent(blood.BloodReagent, state.BloodVomitAmount);
         else solution.AddReagent("Vomit", state.VomitAmount);
@@ -115,7 +117,7 @@ public sealed partial class MedievalPlagueSystem
     {
         return (TryComp<PlagueBlockBreathingComponent>(uid, out var breathing) && breathing.EndTime > patient.Elapsed) ||
             (TryComp<PlagueBlockSpeechComponent>(uid, out var speech) && speech.BlockUntil > patient.Elapsed) ||
-            patient.SleepUntil > patient.Elapsed || patient.TemporaryEffects.Values.Any(e => e.EndsAt > patient.Elapsed && (e.Speed < GetState().StrongSlowdownThreshold || e.Vision >= GetState().CataractVision));
+            patient.SleepUntil > patient.Elapsed || patient.TemporaryEffects.Any(e => e.EndsAt > patient.Elapsed && (e.Speed < GetState().StrongSlowdownThreshold || e.Vision >= GetState().CataractVision));
     }
 
     private bool CanRestrict(EntityUid uid, MedievalPlaguePatientComponent patient)

@@ -48,11 +48,8 @@ public sealed partial class MedievalPlagueSystem
 
     private void OnSpeechAttempt(EntityUid uid, PlagueBlockSpeechComponent comp, SpeakAttemptEvent args)
     {
-        if (!TryComp<MedievalPlaguePatientComponent>(uid, out var patient) || _mobState.IsDead(uid) ||
-            _mobState.IsCritical(uid) || patient.Elapsed >= comp.BlockUntil) return;
+        if (!IsSpeechBlocked(uid, comp)) return;
         args.Cancel();
-        if (_player.TryGetSessionByEntity(uid, out var session))
-            RaiseNetworkEvent(new PlagueSpeechBlockedMessage(comp.RestoreWindow), session);
         _popup.PopupEntity(Loc.GetString("plague-pantomime-speech-blocked-popup"), uid, uid);
     }
 
@@ -97,7 +94,11 @@ public sealed partial class MedievalPlagueSystem
                 else if (!sickness.Performed && _timing.CurTime >= sickness.StartTime + TimeSpan.FromSeconds(sickness.Duration / 2))
                 {
                     sickness.Performed = true;
-                    if (sickness.Level >= PlagueVomitLevel.Vomit) PlagueVomit(uid, patient, sickness.Level >= PlagueVomitLevel.Blood);
+                    if (sickness.Level >= PlagueVomitLevel.Vomit)
+                    {
+                        var bloody = sickness.Level >= PlagueVomitLevel.Blood;
+                        PlagueVomit(uid, patient, bloody, bloody ? "BloodVomit" : "Vomit");
+                    }
                 }
             }
             if (TryComp<PlagueBlockBreathingComponent>(uid, out var breathing) &&
@@ -135,9 +136,7 @@ public sealed partial class MedievalPlagueSystem
                 CanRestrict(uid, patient) && TryComp<InputMoverComponent>(uid, out var input) && input.HeldMoveButtons != MoveButtons.None)
             {
                 clumsy.NextEffect = patient.Elapsed + TimeSpan.FromSeconds(_random.Next(clumsy.Delay.Min, clumsy.Delay.Max));
-                patient.ApplyingSymptom = "Clumsiness";
-                ApplySlowdown(uid, clumsy.SlowdownDuration, clumsy.SpeedModifier);
-                patient.ApplyingSymptom = null;
+                ApplySlowdown(uid, clumsy.SlowdownDuration, clumsy.SpeedModifier, "Clumsiness");
             }
             if (TryComp<PlagueBlockSpeechComponent>(uid, out var speech) && patient.Elapsed >= speech.NextEffect)
             {
